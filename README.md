@@ -82,7 +82,7 @@ under `nice`/`ionice` in a memory-capped scope (the Pi also runs a player and a 
 
 ## Install
 
-From a Cydia repo (once published) or manually:
+Add the Cydia source **https://deeptypeflow.github.io/repo/** and install **StashIt** (package `com.stash-it`), or install manually:
 
 ```bash
 scp com.stash-it_0.1.0_iphoneos-arm.deb root@device:/tmp/
