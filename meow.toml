@@ -27,7 +27,7 @@ cflags = ["-O2", "-Wall"]
 [package]
 id = "com.stash-it"
 name = "StashIt"
-version = "0.1.0"
+version = "0.1.1"
 description = "Selective stashing of large system folders for legacy iOS"
 maintainer = "deeptypeflow"
 section = "Applications"

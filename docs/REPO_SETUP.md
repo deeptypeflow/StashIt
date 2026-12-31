@@ -12,7 +12,7 @@
 2. **`D:\GITHUB\cydia-repo`** — личный Cydia-репозиторий (будущий GitHub-репозиторий с GitHub Pages,
    например с именем `repo` → `https://<user>.github.io/repo/`). **Не только под StashIt** — личный
    репозиторий под все наработки: новые пакеты просто кладутся в `debs/`, скрипт сам добавляет их в индекс.
-   - `debs/com.stash-it_0.1.0_iphoneos-arm.deb` — текущий пакет;
+   - `debs/com.stash-it_0.1.1_iphoneos-arm.deb` — текущий пакет;
    - `update_repo.py` — генератор `Packages` / `Packages.gz` / `Packages.bz2` / `Release` на чистом
      Python 3 (разбирает `.deb` напрямую, без dpkg/apt; работает на Windows, Pi, Linux);
    - `index.html` — страница репозитория; `depiction/index.html` — страница StashIt (Depiction);

@@ -151,6 +151,23 @@ static const Entry *find_entry(const char *id) {
     return NULL;
 }
 
+/* iOS 7+ keeps fonts in /System/Library/Fonts/Core + AppFonts + Extra; iOS 5/6 uses
+ * /System/Library/Fonts/Cache (older 8.x builds may still have a Cache folder, so
+ * pick the right one instead of showing two "Fonts" rows). */
+static int has_new_fonts_layout(void) {
+    struct stat st;
+    return stat("/System/Library/Fonts/Core", &st) == 0 && S_ISDIR(st.st_mode);
+}
+
+static int entry_applicable(const Entry *e) {
+    int newfonts = has_new_fonts_layout();
+    if (!strcmp(e->id, "fonts"))
+        return !newfonts;
+    if (!strcmp(e->id, "fonts_sys"))
+        return newfonts;
+    return 1;
+}
+
 static const char *base_name(const char *p) {
     const char *s = strrchr(p, '/');
     return s ? s + 1 : p;
@@ -167,7 +184,8 @@ static void parent_dir(const char *p, char *out, size_t n) {
 
 static int mkdir_p(const char *path, mode_t mode) {
     struct stat st;
-    if (lstat(path, &st) == 0)
+    /* stat(), not lstat(): "/var" is a symlink to "/private/var" on iOS */
+    if (stat(path, &st) == 0)
         return S_ISDIR(st.st_mode) ? 0 : -1;
     char tmp[PATH_MAX];
     snprintf(tmp, sizeof(tmp), "%s", path);
@@ -602,6 +620,11 @@ static int cmd_list(int fresh) {
 
     for (int i = 0; kEntries[i].id && rn < MAXE; i++) {
         const Entry *e = &kEntries[i];
+        if (!entry_applicable(e)) {
+            proc++;
+            prog_emit("LIST", (uint64_t)proc, (uint64_t)nent);
+            continue;
+        }
         recover_entry(e);
         char target[PATH_MAX];
         int st = path_state(e->path, target, sizeof(target));
@@ -835,6 +858,8 @@ int main(int argc, char **argv) {
         const Entry *e = find_entry(argv[2]);
         if (!e)
             return err_out("unknown id");
+        if (!entry_applicable(e))
+            return err_out("not applicable on this iOS");
         if (geteuid() != 0)
             return err_out("not running as root (setuid bit missing?)");
         return !strcmp(cmd, "stash") ? cmd_stash(e) : cmd_unstash(e);
