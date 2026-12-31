@@ -1,0 +1,15 @@
+# build artifacts
+build/
+*.deb
+*.o
+*.d
+*.dylib
+.~*
+*.swp
+
+# OS junk
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
+*.pyc

@@ -1,0 +1,35 @@
+# StashIt — selective stashing for legacy iOS (armv7, iOS 5.0+)
+default = ["StashIt-deb"]
+
+[project]
+name = "StashIt"
+archs = ["armv7"]
+min_ios = "5.0"
+# Linking against the 8.1 SDK is what makes UIKit give the modern (iOS 7+) look on
+# iOS 7/8; apps linked against the 6.1 SDK get the legacy iOS 6 appearance there.
+# The deployment target stays 5.0, so the same binary still runs on iOS 5 and 6.
+sdk = "8.1"
+frameworks = ["Foundation", "UIKit", "CoreGraphics", "QuartzCore"]
+cflags = ["-O2", "-Wall", "-Wno-deprecated-declarations"]
+
+[product.StashIt]
+kind = "app"
+src = ["src/*.m"]
+info_plist = "Info.plist"
+resources = "Resources"
+
+[product.stashit-helper]
+kind = "tool"
+src = ["helper/*.c"]
+install = "usr/libexec/stashit-helper"
+cflags = ["-O2", "-Wall"]
+
+[package]
+id = "com.stash-it"
+name = "StashIt"
+version = "0.1.0"
+description = "Selective stashing of large system folders for legacy iOS"
+maintainer = "deeptypeflow"
+section = "Applications"
+depends = "firmware (>= 5.0)"
+scripts = { postinst = "packaging/postinst" }
