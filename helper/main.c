@@ -19,6 +19,7 @@
 #include <sys/types.h>
 #include <sys/mount.h>
 #include <sys/time.h>
+#include <sys/utsname.h>
 #include <copyfile.h>
 
 #ifndef PATH_MAX
@@ -84,6 +85,11 @@ static const LegacyEntry kLegacy[] = {
     { "socialservices",     "/System/Library/SocialServices" },
     { "voiceservices",      "/System/Library/VoiceServices" },
     { "appsupport",         "/Library/Application Support" },
+    /* fonts: older builds offered them on iOS 7+; on iOS 9.3.5 moving /System/Library/Fonts
+     * breaks SpringBoard after respring, so new builds only offer the iOS 5-6 Fonts/Cache
+     * and auto-restore a stashed Fonts on iOS 7+ if the helper still runs */
+    { "fonts",              "/System/Library/Fonts/Cache" },
+    { "fonts_sys",          "/System/Library/Fonts" },
     { NULL, NULL }
 };
 
@@ -152,9 +158,21 @@ static const Entry *find_entry(const char *id) {
     return NULL;
 }
 
+static int darwin_major(void) {
+    static int cached = -1;
+    if (cached < 0) {
+        struct utsname u;
+        cached = (uname(&u) == 0) ? atoi(u.release) : 0;
+    }
+    return cached;
+}
+
 /* iOS 7+ keeps fonts in /System/Library/Fonts/Core + AppFonts + Extra; iOS 5/6 uses
  * /System/Library/Fonts/Cache (older 8.x builds may still have a Cache folder, so
- * pick the right one instead of showing two "Fonts" rows). */
+ * pick the right one instead of showing two "Fonts" rows).
+ * Font stashing is only offered on iOS 5-6 (Darwin <= 13): on iOS 9.3.5 moving
+ * /System/Library/Fonts broke SpringBoard after respring (wallpaper-only screen,
+ * lost Wi-Fi/Bluetooth) and needed a reflash. */
 static int has_new_fonts_layout(void) {
     struct stat st;
     return stat("/System/Library/Fonts/Core", &st) == 0 && S_ISDIR(st.st_mode);
@@ -163,9 +181,9 @@ static int has_new_fonts_layout(void) {
 static int entry_applicable(const Entry *e) {
     int newfonts = has_new_fonts_layout();
     if (!strcmp(e->id, "fonts"))
-        return !newfonts;
+        return !newfonts && darwin_major() <= 13;
     if (!strcmp(e->id, "fonts_sys"))
-        return newfonts;
+        return 0;
     return 1;
 }
 
@@ -624,8 +642,13 @@ static int restore_legacy_entry(const LegacyEntry *le) {
 }
 
 static void restore_legacy(void) {
-    for (int i = 0; kLegacy[i].id; i++)
+    int fm = darwin_major();
+    for (int i = 0; kLegacy[i].id; i++) {
+        /* on iOS 5-6 Fonts/Cache stashing works fine and stays as chosen by the user */
+        if (fm >= 14 && (!strcmp(kLegacy[i].id, "fonts") || !strcmp(kLegacy[i].id, "fonts_sys")))
+            continue;
         restore_legacy_entry(&kLegacy[i]);
+    }
 }
 
 /* ---------- commands ---------- */

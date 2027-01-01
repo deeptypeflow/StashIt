@@ -47,7 +47,7 @@ One app with switches, apply/undo, operation journal and crash recovery.
 | Media | `/Library/Wallpaper` | 5–9 |
 | Media | `/Library/LivePapers` | 6 |
 | Media | `/Library/Ringtones` | 5–9 |
-| Media | `/System/Library/Fonts/Cache` (iOS 5–6) / `/System/Library/Fonts` (iOS 7+) | 5–9 |
+| Media | `/System/Library/Fonts/Cache` (iOS 5–6 only; fonts are disabled on iOS 7+) | 5–6 |
 | Media | `/System/Library/Audio/UISounds` | 5–9 |
 | Languages | `/System/Library/TextInput` | 5–9 |
 | Languages | `/System/Library/LinguisticData` | 5–9 |
@@ -62,6 +62,9 @@ One app with switches, apply/undo, operation journal and crash recovery.
 `SetupAssistantBundles`, `KeyboardLayouts`, …): sandboxed system apps (Preferences, SpringBoard) fail
 to load bundles from `/var/stash` — this breaks Wi-Fi/Bluetooth in Settings. Older StashIt builds
 offered these; the current helper no longer lists them and auto-restores such stashes on next run.
+Fonts are only offered on iOS 5–6 (`/System/Library/Fonts/Cache`): on iOS 9.3.5 moving
+`/System/Library/Fonts` broke SpringBoard after a respring (wallpaper-only screen, lost Wi-Fi/Bluetooth) and
+needed a reflash, so fonts are disabled on iOS 7+ and an existing font stash there is auto-restored when possible.
 Also never touch the dyld shared cache, `/usr/lib` (contains `dyld`), `/bin`, `/sbin`, `/usr/bin`,
 `/usr/libexec`, untether payloads, `CoreServices`, or kernel extensions.
 
