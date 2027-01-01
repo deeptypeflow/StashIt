@@ -32,4 +32,4 @@ description = "Selective stashing of large system folders for legacy iOS"
 maintainer = "deeptypeflow"
 section = "Applications"
 depends = "firmware (>= 5.0)"
-scripts = { postinst = "packaging/postinst" }
+scripts = { postinst = "packaging/postinst", prerm = "packaging/prerm" }

@@ -30,6 +30,9 @@
 #define MIN_FREE_MARGIN (16ULL * 1024 * 1024)
 #define JOURNAL_PATH "/var/mobile/Library/Preferences/com.stashit.journal.log"
 #define CACHE_PATH "/var/mobile/Library/Preferences/com.stashit.sizes2"
+/* size cache written by StashIt 0.1.0/0.1.1: still consulted when auto-restoring
+ * legacy stashes (e.g. fonts moved by an older build on iOS 7+) */
+#define LEGACY_CACHE_PATH "/var/mobile/Library/Preferences/com.stashit.sizes"
 
 typedef struct {
     const char *id;
@@ -585,8 +588,26 @@ static void recover_entry(const Entry *e) {
     }
 }
 
-/* put back paths from older StashIt builds that are no longer safe to stash */
-static int restore_legacy_entry(const LegacyEntry *le) {
+/* was this exact stash recorded by StashIt? check the current cache and the
+ * 0.1.0/0.1.1 cache so stashes made before the cache file was renamed are found */
+static int cache_has_stashed(const char *id, const char *target) {
+    uint64_t dummy = 0;
+    size_t clen = 0;
+    char *cbuf = read_file(CACHE_PATH, &clen);
+    int ours = cache_find(cbuf, id, "stashed", target, &dummy);
+    free(cbuf);
+    if (!ours) {
+        cbuf = read_file(LEGACY_CACHE_PATH, &clen);
+        ours = cache_find(cbuf, id, "stashed", target, &dummy);
+        free(cbuf);
+    }
+    return ours;
+}
+
+/* put back paths from older StashIt builds that are no longer safe to stash.
+ * require_cache=1: restore only if StashIt's cache recorded this stash;
+ * require_cache=0: restore any symlink of this path into /var/stash/_.* (fonts on iOS 7+). */
+static int restore_legacy_entry(const LegacyEntry *le, int require_cache) {
     struct stat st;
     if (lstat(le->path, &st) != 0 || !S_ISLNK(st.st_mode))
         return 0;
@@ -600,12 +621,7 @@ static int restore_legacy_entry(const LegacyEntry *le) {
     struct stat ts;
     if (lstat(target, &ts) != 0 || !S_ISDIR(ts.st_mode))
         return 0;
-    size_t clen = 0;
-    char *cbuf = read_file(CACHE_PATH, &clen);
-    uint64_t dummy = 0;
-    int ours = cache_find(cbuf, le->id, "stashed", target, &dummy);
-    free(cbuf);
-    if (!ours)
+    if (require_cache && !cache_has_stashed(le->id, target))
         return 0;
     uint64_t bytes = dir_alloc(target);
     uint64_t logical = dir_logical(target);
@@ -620,7 +636,14 @@ static int restore_legacy_entry(const LegacyEntry *le) {
         return 0;
     rm_rf(restore);
     g_copied = 0;
-    if (copy_entry(target, restore) != 0 || g_copied != logical) {
+    g_prog_copy = 1;
+    g_prog_total = logical;
+    g_prog_last = 0;
+    prog_copy_tick(1);
+    int cerr = copy_entry(target, restore);
+    prog_copy_tick(1);
+    g_prog_copy = 0;
+    if (cerr != 0 || g_copied != logical) {
         rm_rf(restore);
         return 0;
     }
@@ -644,10 +667,14 @@ static int restore_legacy_entry(const LegacyEntry *le) {
 static void restore_legacy(void) {
     int fm = darwin_major();
     for (int i = 0; kLegacy[i].id; i++) {
-        /* on iOS 5-6 Fonts/Cache stashing works fine and stays as chosen by the user */
-        if (fm >= 14 && (!strcmp(kLegacy[i].id, "fonts") || !strcmp(kLegacy[i].id, "fonts_sys")))
+        int isfont = !strcmp(kLegacy[i].id, "fonts") || !strcmp(kLegacy[i].id, "fonts_sys");
+        /* On iOS 5-6 stashing Fonts/Cache is safe and stays as chosen by the user.
+         * On iOS 7+ (Darwin >= 14) moving /System/Library/Fonts breaks SpringBoard
+         * and WebKit/Safari, so any font stash left by an older build is always
+         * restored (even if the old cache file is gone). */
+        if (isfont && fm < 14)
             continue;
-        restore_legacy_entry(&kLegacy[i]);
+        restore_legacy_entry(&kLegacy[i], isfont ? 0 : 1);
     }
 }
 
@@ -897,11 +924,16 @@ int main(int argc, char **argv) {
 
     umask(022);
     if (argc < 2)
-        return err_out("usage: list | stash <id> | unstash <id> | recover");
+        return err_out("usage: list | stash <id> | unstash <id> | recover | restorelegacy");
 
     const char *cmd = argv[1];
     if (!strcmp(cmd, "list"))
         return cmd_list(argc >= 3 && !strcmp(argv[2], "fresh"));
+    if (!strcmp(cmd, "restorelegacy")) {
+        restore_legacy();
+        printf("OK\n");
+        return 0;
+    }
     if (!strcmp(cmd, "recover")) {
         for (int i = 0; kEntries[i].id; i++)
             recover_entry(&kEntries[i]);

@@ -1,0 +1,7 @@
+#!/bin/sh
+DAEMON=/Library/LaunchDaemons/com.stashit.restore.plist
+if [ -f "$DAEMON" ]; then
+    launchctl unload "$DAEMON" >/dev/null 2>&1 || true
+    rm -f "$DAEMON"
+fi
+exit 0

@@ -733,7 +733,8 @@ static NSString *SISectionTitle(NSString *group) {
     if (total == 0)
         return;
     float frac;
-    if (_hudMode == 1 && [kind isEqualToString:@"LIST"]) {
+    if (_hudMode == 1 && ([kind isEqualToString:@"LIST"] || [kind isEqualToString:@"COPY"])) {
+        /* COPY during loading = auto-restore of a legacy stash (fonts on iOS 7+) */
         frac = (float)((double)done / (double)total);
     } else if (_hudMode == 2 && [kind isEqualToString:@"COPY"]) {
         if (_applyOverall == 0)

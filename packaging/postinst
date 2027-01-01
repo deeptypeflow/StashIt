@@ -4,4 +4,35 @@ if [ -f /usr/libexec/stashit-helper ]; then
     chown root:wheel /usr/libexec/stashit-helper 2>/dev/null || chown root:admin /usr/libexec/stashit-helper 2>/dev/null || true
     chmod 4755 /usr/libexec/stashit-helper
 fi
+
+# Boot-time safety net: if an older StashIt (< 0.1.2) stashed /System/Library/Fonts
+# on iOS 7+, SpringBoard/Safari can break. The helper puts such a stash back; run
+# it at every boot as early as possible and once right now during the upgrade.
+DAEMON=/Library/LaunchDaemons/com.stashit.restore.plist
+mkdir -p /Library/LaunchDaemons 2>/dev/null || true
+cat > "$DAEMON" <<'EOF'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>com.stashit.restore</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/libexec/stashit-helper</string>
+		<string>restorelegacy</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<false/>
+</dict>
+</plist>
+EOF
+chown root:wheel "$DAEMON" 2>/dev/null || true
+chmod 644 "$DAEMON" 2>/dev/null || true
+
+if [ -x /usr/libexec/stashit-helper ]; then
+    /usr/libexec/stashit-helper restorelegacy >/dev/null 2>&1 || true
+fi
 exit 0
