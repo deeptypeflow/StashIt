@@ -28,7 +28,7 @@
 #define STASH_ROOT "/var/stash"
 #define MIN_FREE_MARGIN (16ULL * 1024 * 1024)
 #define JOURNAL_PATH "/var/mobile/Library/Preferences/com.stashit.journal.log"
-#define CACHE_PATH "/var/mobile/Library/Preferences/com.stashit.sizes"
+#define CACHE_PATH "/var/mobile/Library/Preferences/com.stashit.sizes2"
 
 typedef struct {
     const char *id;
@@ -49,6 +49,7 @@ static const Entry kEntries[] = {
     { "linguistic",          "/System/Library/LinguisticData",      "lang"   },
     { "dictionaries",        "/Library/Dictionaries",               "lang"   },
     { "assistant",           "/System/Library/Assistant",           "lang"   },
+    { "preinstalled",        "/System/Library/PreinstalledAssets",  "lang"   },
     /* system */
     { "applications",        "/Applications",                       "system" },
     { "usrshare",            "/usr/share",                          "system" },
@@ -222,8 +223,9 @@ static int rm_rf(const char *path) {
     return unlink(path);
 }
 
-/* sum of regular file sizes, never follows symlinks */
-static uint64_t dir_bytes(const char *path) {
+/* logical bytes (sum of st_size of regular files; never follows symlinks):
+ * used for copy verification and progress */
+static uint64_t dir_logical(const char *path) {
     struct stat st;
     if (lstat(path, &st) != 0)
         return 0;
@@ -242,7 +244,36 @@ static uint64_t dir_bytes(const char *path) {
         char child[PATH_MAX];
         if (snprintf(child, sizeof(child), "%s/%s", path, de->d_name) >= (int)sizeof(child))
             continue;
-        total += dir_bytes(child);
+        total += dir_logical(child);
+    }
+    closedir(d);
+    return total;
+}
+
+/* on-disk bytes (st_blocks * 512, dirs included): what is really freed or used.
+ * HFS+ compression on the system partition makes logical sizes much larger than
+ * the space actually reclaimed, so the UI and free-space checks use this. */
+static uint64_t dir_alloc(const char *path) {
+    struct stat st;
+    if (lstat(path, &st) != 0)
+        return 0;
+    if (S_ISLNK(st.st_mode))
+        return 0;
+    uint64_t own = (uint64_t)st.st_blocks * 512ULL;
+    if (!S_ISDIR(st.st_mode))
+        return own;
+    uint64_t total = own;
+    DIR *d = opendir(path);
+    if (!d)
+        return total;
+    struct dirent *de;
+    while ((de = readdir(d))) {
+        if (!strcmp(de->d_name, ".") || !strcmp(de->d_name, ".."))
+            continue;
+        char child[PATH_MAX];
+        if (snprintf(child, sizeof(child), "%s/%s", path, de->d_name) >= (int)sizeof(child))
+            continue;
+        total += dir_alloc(child);
     }
     closedir(d);
     return total;
@@ -558,7 +589,8 @@ static int restore_legacy_entry(const LegacyEntry *le) {
     free(cbuf);
     if (!ours)
         return 0;
-    uint64_t bytes = dir_bytes(target);
+    uint64_t bytes = dir_alloc(target);
+    uint64_t logical = dir_logical(target);
     uint64_t rf = 0;
     free_space("/", &rf, NULL);
     if (rf < bytes + MIN_FREE_MARGIN) {
@@ -570,7 +602,7 @@ static int restore_legacy_entry(const LegacyEntry *le) {
         return 0;
     rm_rf(restore);
     g_copied = 0;
-    if (copy_entry(target, restore) != 0 || g_copied != bytes) {
+    if (copy_entry(target, restore) != 0 || g_copied != logical) {
         rm_rf(restore);
         return 0;
     }
@@ -636,7 +668,7 @@ static int cmd_list(int fresh) {
             if (cbuf && cache_find(cbuf, e->id, stname, key, &cb)) {
                 bytes = cb;
             } else {
-                bytes = dir_bytes(st == 2 ? target : e->path);
+                bytes = dir_alloc(st == 2 ? target : e->path);
                 dirty = 1;
             }
         }
@@ -682,7 +714,8 @@ static int cmd_stash(const Entry *e) {
     if (!S_ISDIR(st.st_mode))
         return err_out("not a directory");
 
-    uint64_t bytes = dir_bytes(e->path);
+    uint64_t bytes = dir_alloc(e->path);
+    uint64_t logical = dir_logical(e->path);
     uint64_t vf = 0;
     free_space("/var", &vf, NULL);
     if (vf < bytes + MIN_FREE_MARGIN)
@@ -704,10 +737,10 @@ static int cmd_stash(const Entry *e) {
     snprintf(moved, sizeof(moved), "%s.stashit-moved", e->path);
 
     g_prog_copy = 1;
-    g_prog_total = bytes;
+    g_prog_total = logical;
     g_prog_last = 0;
     g_copied = 0;
-    prog_emit("COPY", 0, bytes);
+    prog_emit("COPY", 0, logical);
     if (copy_entry(e->path, dst) != 0) {
         int se = errno;
         g_prog_copy = 0;
@@ -716,7 +749,7 @@ static int cmd_stash(const Entry *e) {
         snprintf(m, sizeof(m), "copy failed: %s", strerror(se));
         return err_out(m);
     }
-    if (g_copied != bytes) {
+    if (g_copied != logical) {
         g_prog_copy = 0;
         rm_rf(tmpl);
         return err_out("copy verification failed (size mismatch)");
@@ -778,7 +811,8 @@ static int cmd_unstash(const Entry *e) {
     if (lstat(target, &ts) != 0 || !S_ISDIR(ts.st_mode))
         return err_out("stash target missing");
 
-    uint64_t bytes = dir_bytes(target);
+    uint64_t bytes = dir_alloc(target);
+    uint64_t logical = dir_logical(target);
     uint64_t rf = 0;
     free_space("/", &rf, NULL);
     if (rf < bytes + MIN_FREE_MARGIN)
@@ -789,10 +823,10 @@ static int cmd_unstash(const Entry *e) {
     rm_rf(restore);
 
     g_prog_copy = 1;
-    g_prog_total = bytes;
+    g_prog_total = logical;
     g_prog_last = 0;
     g_copied = 0;
-    prog_emit("COPY", 0, bytes);
+    prog_emit("COPY", 0, logical);
     if (copy_entry(target, restore) != 0) {
         int se = errno;
         g_prog_copy = 0;
@@ -801,7 +835,7 @@ static int cmd_unstash(const Entry *e) {
         snprintf(m, sizeof(m), "copy back failed: %s", strerror(se));
         return err_out(m);
     }
-    if (g_copied != bytes) {
+    if (g_copied != logical) {
         g_prog_copy = 0;
         rm_rf(restore);
         return err_out("copy verification failed (size mismatch)");

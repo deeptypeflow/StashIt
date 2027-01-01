@@ -79,6 +79,7 @@ static NSString *SITitleForId(NSString *ident) {
     else if ([ident isEqualToString:@"linguistic"]) key = @"T_LINGUISTIC";
     else if ([ident isEqualToString:@"dictionaries"]) key = @"T_DICTIONARIES";
     else if ([ident isEqualToString:@"assistant"]) key = @"T_ASSISTANT";
+    else if ([ident isEqualToString:@"preinstalled"]) key = @"T_PREINSTALLED";
     else if ([ident isEqualToString:@"keyboardlayouts"]) key = @"T_KEYBOARDLAYOUTS";
     else if ([ident isEqualToString:@"springboardplugins"]) key = @"T_SPRINGBOARDPLUGINS";
     else if ([ident isEqualToString:@"prefpanes"]) key = @"T_PREFPANES";
@@ -117,6 +118,7 @@ static NSString *SISectionTitle(NSString *group) {
     NSString *_hudBaseText;
     NSInteger _hudMode; /* 0 none, 1 loading list, 2 apply */
     uint64_t _applyBase;
+    uint64_t _applyOpBytes;
     uint64_t _applyOverall;
     uint64_t _rootFree;
     uint64_t _rootTotal;
@@ -585,6 +587,7 @@ static NSString *SISectionTitle(NSString *group) {
     uint64_t base = 0;
     for (NSDictionary *op in ops) {
         _applyBase = base;
+        _applyOpBytes = [[op objectForKey:@"bytes"] unsignedLongLongValue];
         NSString *out = SIRunHelper([NSArray arrayWithObjects:[op objectForKey:@"cmd"], [op objectForKey:@"id"], nil]);
         base += [[op objectForKey:@"bytes"] unsignedLongLongValue];
         BOOL ok = NO;
@@ -655,6 +658,9 @@ static NSString *SISectionTitle(NSString *group) {
 - (void)showOverlay:(NSString *)text mode:(NSInteger)mode {
     [self hideOverlay];
     _hudMode = mode;
+    /* Never let the screen lock/sleep while a list refresh or a transfer is running:
+     * locking during a big copy froze the UI after unlock on iOS 9. */
+    [UIApplication sharedApplication].idleTimerDisabled = YES;
     [_hudBaseText release];
     _hudBaseText = [text copy];
 
@@ -732,7 +738,10 @@ static NSString *SISectionTitle(NSString *group) {
     } else if (_hudMode == 2 && [kind isEqualToString:@"COPY"]) {
         if (_applyOverall == 0)
             return;
-        uint64_t overall = _applyBase + (uint64_t)done;
+        /* progress file carries logical bytes of the current copy; convert to the
+         * operation's displayed (on-disk) size before adding to the running total */
+        double cur = (double)done / (double)total;
+        uint64_t overall = _applyBase + (uint64_t)((double)_applyOpBytes * cur);
         if (overall > _applyOverall)
             overall = _applyOverall;
         frac = (float)((double)overall / (double)_applyOverall);
@@ -751,6 +760,7 @@ static NSString *SISectionTitle(NSString *group) {
 }
 
 - (void)hideOverlay {
+    [UIApplication sharedApplication].idleTimerDisabled = NO;
     if (_hudTimer) {
         [_hudTimer invalidate];
         _hudTimer = nil;

@@ -23,6 +23,7 @@
 "T_LINGUISTIC" = "Языковые данные";
 "T_DICTIONARIES" = "Словари";
 "T_ASSISTANT" = "Данные Siri (Assistant)";
+"T_PREINSTALLED" = "Предустановленные ассеты";
 "T_KEYBOARDLAYOUTS" = "Раскладки клавиатур";
 "T_APPLICATIONS" = "Приложения";
 "T_USRSHARE" = "Данные /usr/share";

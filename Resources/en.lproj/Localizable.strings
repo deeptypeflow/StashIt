@@ -23,6 +23,7 @@
 "T_LINGUISTIC" = "Language data";
 "T_DICTIONARIES" = "Dictionaries";
 "T_ASSISTANT" = "Siri data (Assistant)";
+"T_PREINSTALLED" = "Preinstalled assets";
 "T_KEYBOARDLAYOUTS" = "Keyboard layouts";
 "T_APPLICATIONS" = "Applications";
 "T_USRSHARE" = "System data (/usr/share)";

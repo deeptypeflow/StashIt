@@ -23,6 +23,7 @@
 "T_LINGUISTIC" = "语言数据";
 "T_DICTIONARIES" = "词典";
 "T_ASSISTANT" = "Siri 数据 (Assistant)";
+"T_PREINSTALLED" = "预装资源";
 "T_KEYBOARDLAYOUTS" = "键盘布局";
 "T_APPLICATIONS" = "应用程序";
 "T_USRSHARE" = "系统数据 (/usr/share)";

@@ -19,7 +19,7 @@ One app with switches, apply/undo, operation journal and crash recovery.
 
 - **App (UIKit, SpringBoard icon)** and a tiny **setuid-root helper** `/usr/libexec/stashit-helper`
   that only accepts a fixed whitelist of paths.
-- Per-device list of available folders with real sizes and status (`real` / `stashed`); entries that
+- Per-device list of available folders with real on-disk sizes (HFS+ compression aware, so the size and the "will free up" estimate match the space actually reclaimed) and status (`real` / `stashed`); entries that
   do not exist on the device are hidden automatically.
 - Toggle anything on/off and press **Apply** (confirmation dialog, full-screen HUD with a **progress
   bar** and percentage, result summary, operation **journal**
@@ -53,6 +53,7 @@ One app with switches, apply/undo, operation journal and crash recovery.
 | Languages | `/System/Library/LinguisticData` | 5–9 |
 | Languages | `/Library/Dictionaries` | 5–6 |
 | Languages | `/System/Library/Assistant` | 6–9 |
+| Languages | `/System/Library/PreinstalledAssets` (voice/accessory assets) | 7–9 |
 | System | `/Applications` | 5–9 |
 | System | `/usr/share` | 5–9 |
 

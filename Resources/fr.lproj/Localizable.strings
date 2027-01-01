@@ -23,6 +23,7 @@
 "T_LINGUISTIC" = "Données linguistiques";
 "T_DICTIONARIES" = "Dictionnaires";
 "T_ASSISTANT" = "Données Siri (Assistant)";
+"T_PREINSTALLED" = "Ressources préinstallées";
 "T_KEYBOARDLAYOUTS" = "Dispositions de clavier";
 "T_APPLICATIONS" = "Applications";
 "T_USRSHARE" = "Données système (/usr/share)";
