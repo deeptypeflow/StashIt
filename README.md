@@ -1,13 +1,19 @@
 # StashIt
 
-Selective stashing for legacy iOS (5.0–8.4.1, armv7): pick large folders that live on the small system
-partition and move them to `/var/stash` (the same layout Cydia uses) with symlinks left behind.
+Selective stashing for legacy iOS (5.0–9.3.6, armv7; native iPad layout): pick large folders that live on the
+small system partition and move them to `/var/stash` (the same layout Cydia uses) with symlinks left behind.
 One app with switches, apply/undo, operation journal and crash recovery.
 
-> Выборочный стэшинг для legacy iOS: выбираешь крупные папки на маленьком системном разделе — они
-> переезжают в `/var/stash` (формат Cydia) с симлинками на месте. Всё возвращается обратно одной кнопкой.
+<details>
+<summary>Screenshots</summary>
 
 ![StashIt on iOS 5.1.1](screenshots/touch4_5.1.1.png)
+
+![StashIt on iPad 2, iOS 6.1.3](screenshots/ipad2_6.1.3.png)
+
+![StashIt on iOS 9.3.5](screenshots/touch5_9.3.5.png)
+
+</details>
 
 ## Features
 
@@ -15,52 +21,55 @@ One app with switches, apply/undo, operation journal and crash recovery.
   that only accepts a fixed whitelist of paths.
 - Per-device list of available folders with real sizes and status (`real` / `stashed`); entries that
   do not exist on the device are hidden automatically.
-- Toggle anything on/off, **Apply** with a confirmation dialog, full-screen HUD with a **progress bar**
-  and percentage, result summary, operation **journal**
-  (`/var/mobile/Library/Preferences/com.stashit.journal.log`).
-- **Free-space bar** in the pinned header: shows the free share of the system partition and how much
-  will be freed by the currently selected items.
+- Toggle anything on/off and press **Apply** (confirmation dialog, full-screen HUD with a **progress
+  bar** and percentage, result summary, operation **journal**
+  `/var/mobile/Library/Preferences/com.stashit.journal.log`). Only the switch itself toggles a row.
+- **System partition bar** in the pinned header: shows used space in MB (`Used X MB of Y MB`) and how
+  much will be freed by the currently selected items; the bar fills with the used share.
 - **Crash safety**: copy → verify → rename → symlink → remove. On the next run the helper automatically
-  restores leftovers (`.stashit-moved` / `.stashit-restore`), and even auto-returns paths that older
-  builds wrongly allowed to stash.
+  restores leftovers (`.stashit-moved` / `.stashit-restore`), and auto-returns paths that older builds
+  wrongly allowed to stash.
 - Copying via `copyfile(COPYFILE_ALL)` with fallback: preserves permissions, owners, xattrs and HFS+
-  compression (important on iOS 8: a plain byte copy loses compression and unstash bloats the rootfs).
+  compression (important on iOS 8+: a plain byte copy loses compression and unstash bloats the rootfs).
 - Size **cache** (`/var/mobile/Library/Preferences/com.stashit.sizes`): the list opens instantly; the
   refresh button forces a full recount.
 - **Localization** by system language: English (fallback), Russian, German, French, Simplified Chinese.
-- **Two looks**: native skeuomorphic grouped style on iOS 5–6 and stock flat iOS 7/8 style on iOS 7+.
+- **Two looks**: native skeuomorphic grouped style on iOS 5–6 and stock flat iOS 7+ style on iOS 7+.
   The binary is linked against the 8.1 SDK with deployment target 5.0, so the same `.deb` gets the
-  modern UIKit appearance on 7/8 and runs on 5/6.
+  modern UIKit appearance on 7+ and runs on 5/6.
+- **Native iPad support**: `UIDeviceFamily` 1+2, iPad icons (72/76), iPad launch images, portrait and
+  landscape — the app runs full-screen instead of the zoomed iPhone-compatibility mode.
 
 ## What can be stashed
 
 | Group | Path | iOS |
 |---|---|---|
-| Media | `/Library/Wallpaper` | 5–8 |
+| Media | `/Library/Wallpaper` | 5–9 |
 | Media | `/Library/LivePapers` | 6 |
-| Media | `/Library/Ringtones` | 5–8 |
-| Media | `/System/Library/Fonts/Cache` (iOS 5–6) / `/System/Library/Fonts` (iOS 7+) | 5–8 |
-| Media | `/System/Library/Audio/UISounds` | 5–8 |
-| Languages | `/System/Library/TextInput` | 5–8 |
-| Languages | `/System/Library/LinguisticData` | 5–8 |
+| Media | `/Library/Ringtones` | 5–9 |
+| Media | `/System/Library/Fonts/Cache` (iOS 5–6) / `/System/Library/Fonts` (iOS 7+) | 5–9 |
+| Media | `/System/Library/Audio/UISounds` | 5–9 |
+| Languages | `/System/Library/TextInput` | 5–9 |
+| Languages | `/System/Library/LinguisticData` | 5–9 |
 | Languages | `/Library/Dictionaries` | 5–6 |
-| Languages | `/System/Library/Assistant` | 6 |
-| System | `/Applications` | 5–8 |
-| System | `/usr/share` | 5–8 |
+| Languages | `/System/Library/Assistant` | 6–9 |
+| System | `/Applications` | 5–9 |
+| System | `/usr/share` | 5–9 |
 
 **Never stash** system bundles/plugins (`/System/Library/PreferenceBundles`, `SpringBoardPlugins`,
 `WeeAppPlugins`, `AccessibilityBundles`, `ScreenReader`, `SyncBundles`, `BulletinBoardPlugins`,
-`SetupAssistantBundles`, `KeyboardLayouts`, …): sandboxed system apps (Preferences, SpringBoard)
-fail to load bundles from `/var/stash` — this breaks Wi-Fi/Bluetooth in Settings. Older StashIt builds
+`SetupAssistantBundles`, `KeyboardLayouts`, …): sandboxed system apps (Preferences, SpringBoard) fail
+to load bundles from `/var/stash` — this breaks Wi-Fi/Bluetooth in Settings. Older StashIt builds
 offered these; the current helper no longer lists them and auto-restores such stashes on next run.
 Also never touch the dyld shared cache, `/usr/lib` (contains `dyld`), `/bin`, `/sbin`, `/usr/bin`,
 `/usr/libexec`, untether payloads, `CoreServices`, or kernel extensions.
 
 ## Compatibility
 
-- armv7, iOS **5.0+** deployment target; built with the iOS 8.1 SDK (modern look on iOS 7/8).
-- Tested on: iPod touch 4 (iOS 5.1.1), iPod touch 5 (iOS 6.1.3 and clean iOS 8.4.1, jailbroken with
-  untether + OpenSSH).
+- armv7, iOS **5.0+** deployment target; built with the iOS 8.1 SDK (modern look on iOS 7+). The 32-bit
+  binary also runs on 64-bit devices while they still support 32-bit apps (e.g. iPad mini 2 on iOS 8.1.1).
+- Declared support: iOS **5.0–9.3.6**. Tested on iPod touch 4 (iOS 5.1.1), iPad 2 (iOS 6.1.3),
+  iPod touch 5 (iOS 6.1.3, 8.4.1, 9.3.5), iPad mini 2 (iOS 8.1.1, stashing). iOS 10.3.x is not declared yet.
 - No substrate, no PreferenceLoader, no dependencies besides `firmware (>= 5.0)`.
 
 ## Build
@@ -82,28 +91,31 @@ under `nice`/`ionice` in a memory-capped scope (the Pi also runs a player and a 
 
 ## Install
 
-Add the Cydia source **https://deeptypeflow.github.io/repo/** and install **StashIt** (package `com.stash-it`), or install manually:
+Add the Cydia source **https://deeptypeflow.github.io/repo/** and install **StashIt** (package
+`com.stash-it`), or install manually:
 
 ```bash
-scp com.stash-it_0.1.1_iphoneos-arm.deb root@device:/tmp/
-ssh root@device 'dpkg -i /tmp/com.stash-it_0.1.1_iphoneos-arm.deb'
+scp com.stash-it_0.1.2_iphoneos-arm.deb root@device:/tmp/
+ssh root@device 'dpkg -i /tmp/com.stash-it_0.1.2_iphoneos-arm.deb'
 # refresh icon cache as mobile and respring
 ```
 
-After installing, open **StashIt**, toggle the folders you want, press **Apply**.
+On first launch the helper creates `/var/stash` if it does not exist yet (works through the `/var` →
+`/private/var` symlink and through `/var/stash` → `/var/db/stash` on iOS 9). After installing, open
+**StashIt**, toggle the folders you want, press **Apply**.
 
 ## Project layout
 
 ```
 meow.toml               build manifest (products, SDK, package)
-Info.plist              app bundle info (icons, URL scheme stashit://)
+Info.plist              app bundle info (icons, iPad support, URL scheme stashit://)
 src/                    UIKit app (SIRootController, main)
 helper/main.c           setuid-root helper: whitelist, stash/unstash, recovery, cache, journal, progress
 packaging/postinst      makes the helper setuid root
-Resources/              icons, launch images, *lproj/Localizable.strings (en ru de fr zh-Hans)
+Resources/              icons, launch images (iPhone + iPad), *lproj/Localizable.strings (en ru de fr zh-Hans)
 tools/gen_icons.py      pure-python icon/launch-image generator
-screenshots/            UI screenshots
-docs/REPO_SETUP.md      how the GitHub source repo + Cydia repo are published (plan/notes)
+screenshots/            UI screenshots (iPhone + iPad)
+docs/REPO_SETUP.md      how the GitHub source repo + Cydia repo are published (internal notes)
 ```
 
 ## Credits

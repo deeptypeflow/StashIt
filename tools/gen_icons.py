@@ -180,10 +180,22 @@ def main():
     os.makedirs(RES, exist_ok=True)
     os.makedirs(ART, exist_ok=True)
     write_png(os.path.join(ART, "icon_master.png"), 512, 512, render_icon(512))
-    for name, sz in (("Icon.png", 57), ("Icon@2x.png", 114), ("Icon-Small.png", 29), ("Icon-Small@2x.png", 58)):
+    for name, sz in (("Icon.png", 57), ("Icon@2x.png", 114), ("Icon-Small.png", 29), ("Icon-Small@2x.png", 58),
+                     ("Icon-72.png", 72), ("Icon-72@2x.png", 144), ("Icon-76.png", 76), ("Icon-76@2x.png", 152)):
         write_png(os.path.join(RES, name), sz, sz, render_icon(sz))
         print("wrote", name, sz)
-    for name, (w, h) in (("Default.png", (320, 480)), ("Default@2x.png", (640, 960)), ("Default-568h@2x.png", (640, 1136))):
+    launches = (
+        ("Default.png", (320, 480)),
+        ("Default@2x.png", (640, 960)),
+        ("Default-568h@2x.png", (640, 1136)),
+        # native iPad launch images (portrait + landscape, 1x and 2x; also cover iPad mini)
+        ("Default-Portrait~ipad.png", (768, 1024)),
+        ("Default-Portrait@2x~ipad.png", (1536, 2048)),
+        ("Default-Landscape~ipad.png", (1024, 768)),
+        ("Default-Landscape@2x~ipad.png", (2048, 1536)),
+        ("Default-Portrait-568h@2x~ipad.png", (1536, 2048)),
+    )
+    for name, (w, h) in launches:
         write_png(os.path.join(RES, name), w, h, render_launch(w, h))
         print("wrote", name, w, h)
 
