@@ -73,7 +73,8 @@ Also never touch the dyld shared cache, `/usr/lib` (contains `dyld`), `/bin`, `/
 - armv7, iOS **5.0+** deployment target; built with the iOS 8.1 SDK (modern look on iOS 7+). The 32-bit
   binary also runs on 64-bit devices while they still support 32-bit apps (e.g. iPad mini 2 on iOS 8.1.1).
 - Declared support: iOS **5.0–9.3.6**. Tested on iPod touch 4 (iOS 5.1.1), iPad 2 (iOS 6.1.3),
-  iPod touch 5 (iOS 6.1.3, 8.4.1, 9.3.5), iPad mini 2 (iOS 8.1.1, stashing). iOS 10.3.x is not declared yet.
+  iPod touch 5 (iOS 6.1.3, 8.4.1, 9.3.5 — all 9 available items stashed; SpringBoard, Safari and Settings
+  work, ~588 MB freed on the system partition), iPad mini 2 (iOS 8.1.1, stashing). iOS 10.3.x is not declared yet.
 - No substrate, no PreferenceLoader, no dependencies besides `firmware (>= 5.0)`.
 
 ## Build
